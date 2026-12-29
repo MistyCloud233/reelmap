@@ -240,6 +240,7 @@
     return flag;
   }
   async function source(url){
+    if(url==='https://github.com/MistyCloud233')return eagle.shell.openExternal(url);
     const host=new URL(url);
     if(host.protocol!=='https:'||!['www.metmuseum.org','www.vam.ac.uk','www.moma.org','www.mplus.org.hk','www.shanghaimuseum.net','designmuseum.org','access.posterhouse.org','posterhouse.org','www.cooperhewitt.org','www.bauhauskooperation.com','www.bauhaus.de','www.aboutswitzerland.eda.admin.ch','www.architecture.com','www.tate.org.uk','letterformarchive.org','www.designmuseum.org','www.getty.edu','collections.vam.ac.uk'].includes(host.hostname))throw new Error('参考来源不可用。');
     return eagle.shell.openExternal(host.href);

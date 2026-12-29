@@ -1,43 +1,22 @@
 import Foundation
 import Darwin
 
-// The Eagle process and the studio share the catalog. Advisory locks vanish
-// if either process quits, including an interruption during indexing.
+// Keep overlapping index updates out of the same catalog. The lock is
+// released even if the plugin quits during indexing.
 final class LocalAccess: @unchecked Sendable {
     private let fd:Int32
-    enum Area:String { case catalog = "Index", boards = "Boards" }
-    init(_ home:Home,_ area:Area) throws {
+    init(_ home:Home) throws {
         try home.prepare()
-        let url = home.root.appendingPathComponent(area.rawValue+".lock")
+        let url = home.root.appendingPathComponent("Index.lock")
         let handle = Darwin.open(url.path,O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW,0o600)
         guard handle >= 0 else {throw ProgramError("Reelmap 的数据目录暂时不可写")}
         guard flock(handle,LOCK_EX | LOCK_NB) == 0 else {
             Darwin.close(handle)
-            throw ProgramError(area == .catalog ? "另一个窗口正在更新素材库，完成后请再刷新" : "另一个窗口正在保存画面，请稍后再试")
+            throw ProgramError("另一个窗口正在更新素材库，完成后请再刷新")
         }
         fd = handle
     }
     deinit { _ = flock(fd,LOCK_UN); Darwin.close(fd) }
-}
-
-extension BoardBook {
-    static func insert(_ clip:Clipping,into home:Home) throws -> (String,Bool) {
-        let guardFile = try LocalAccess(home,.boards)
-        defer {withExtendedLifetime(guardFile){}}
-        var original = try BoardBook.load(home)
-        let before = original
-        original.active.add(clip)
-        if before != original {try original.save(home)}
-        return (original.active.title,original != before)
-    }
-    func commit(over previous:BoardBook,to home:Home) throws {
-        let guardFile = try LocalAccess(home,.boards)
-        defer {withExtendedLifetime(guardFile){}}
-        if FileManager.default.fileExists(atPath:home.collection.path),try BoardBook.load(home) != previous {
-            throw ProgramError("已保存的画面有变动，请重新载入。")
-        }
-        try save(home)
-    }
 }
 
 struct FailureRecord:Codable,Equatable {

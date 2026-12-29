@@ -103,7 +103,14 @@ async function run(){
   await truth('!historyList.textContent.includes("瑞士风格")','deleting a recent search');
   await evaluate('query.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));query.blur()');
   await truth('suggestions.hidden && query.value==="瑞士风格海报"','dismiss suggestions');
-  await evaluate('document.getElementById("status").click()');await shot('Help');await evaluate('hideInfo.click()');
+  await evaluate('document.getElementById("status").click()');await shot('Help');
+  await truth('!document.getElementById("legacy") && !window.picks.restore','no saved collection UI');
+  await truth('about.open && qa.record.links.length===0 && authorLink.textContent==="@MistyCloud233"','opening help does not visit GitHub');
+  await evaluate('authorLink.click()');
+  await truth('about.open && qa.record.links.length===1 && qa.record.links[0]==="https://github.com/MistyCloud233"','profile link opens the author via Eagle');
+  const rejected=await evaluate('lens.source("https://github.com/MistyCloud233/elsewhere").then(()=>false,()=>true)');
+  assert.ok(rejected);await truth('qa.record.links.length===1','only the specific GitHub profile is allowed');
+  await evaluate('hideInfo.click()');
   await evaluate('explain.click()');await shot('Terms');await evaluate('closeConcept.click();filter.click()');
   await until('advanced.open','advanced search');await shot('Filters');await evaluate('cancelFilter.click()');
   await evaluate('field("");document.querySelector("[data-kind=still]").click()');

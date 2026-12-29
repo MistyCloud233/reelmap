@@ -42,9 +42,9 @@ extension CoreChecks {
         var scores=[Float](repeating:0,count:3)
         PaletteHint("白底红字")?.apply(&scores,to:palette)
         try expect(scores[0]>scores[1] && scores[0]>scores[2] && PaletteHint("不要红底") == nil,"background and ink distinguish reversed colors")
-        let local = try LocalAccess(home,.catalog)
+        let local = try LocalAccess(home)
         var collision=false
-        do { _ = try LocalAccess(home,.catalog) } catch {collision=true}
+        do { _ = try LocalAccess(home) } catch {collision=true}
         withExtendedLifetime(local){}
         try expect(collision,"concurrent writers on the same index are excluded")
         let fm=FileManager.default
@@ -95,14 +95,4 @@ extension CoreChecks {
         }
     }
 
-    static func checkConflict(_ book:BoardBook,_ home:Home) throws {
-        var newer=book
-        newer.active.title="另一端的笔记"
-        try newer.commit(over:book,to:home)
-        var failed=false
-        do {try book.commit(over:book,to:home)} catch {failed=true}
-        let result=try BoardBook.load(home)
-        try expect(failed && result==newer,"stale application state cannot overwrite a new plugin edit")
-        try book.commit(over:newer,to:home)
-    }
 }

@@ -5,12 +5,13 @@ const path=require('node:path');
 const {nativeImage}=require('electron');
 const dir=process.argv.find(arg=>arg.startsWith('--sandbox-data=')).slice(15);
 const root=path.join(dir,'Gallery.library');
-const hooks={},items=new Map(),record={text:'',image:0,writes:0,pinned:false};
+const hooks={},items=new Map(),record={text:'',image:0,writes:0,pinned:false,links:[]};
 const events=['PluginCreate','PluginRun','PluginShow','PluginHide','LibraryChanged','PluginBeforeExit'];
 window.nativeImage=nativeImage;
 window.eagle={
   ...Object.fromEntries(events.map(key=>['on'+key,handler=>{hooks[key]=handler;}])),
   library:{path:root},
+  shell:{openExternal:async url=>{record.links.push(url);}},
   folder:{getSelected:async()=>[]},
   clipboard:{writeText:t=>{record.text=t;},copyFiles:paths=>{record.files=paths;},writeImage:img=>{record.image=img.getSize().width;}},
   dialog:{showOpenDialog:async()=>({filePaths:[path.join(dir,'exports')]})},

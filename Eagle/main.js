@@ -278,13 +278,6 @@
   });
   on('removeRef',()=>undoRef());
   on('reset',reset);on('book',setBoard);on('leaveBook',setBoard);
-  on('legacy',async()=>{
-    const result=await lens.rpc('archive');
-    if(!result.items?.length) {toast('当前库中没有可打开的旧记录。');return;}
-    el('about').close();
-    picks.restore(result.items);
-    if(!board)setBoard();else search();
-  });
   refinement.bind(()=>({ids:scope==='all'?undefined:currentIDs,kind:mode==='sequence'?'video':kind}),()=>{
     if(board)dismissBoard();
     draw();search();
@@ -337,7 +330,6 @@ function status(stage) {
     show('indexPrompt',!!c.portable&&(!!c.waiting||work)&&!board);
     el('indexPrompt').querySelector('span').textContent=work?state:c.waiting?'还有 '+format(c.waiting)+' 项待识别，可先搜文字。':'';
     el('indexNow').textContent=work?'暂停':'建立索引';
-    show('legacy',!!c.legacy);
     el('status').title=work?state:'帮助和索引状态';
     label('update',work?'暂停更新':c.portable&&!c.indexed&&c.waiting?'建立索引':'更新索引');
     el('refresh').classList.toggle('working',work);
@@ -377,6 +369,11 @@ function status(stage) {
   }
   el('counts').addEventListener('toggle',()=>show('numbers',el('counts').open));
   on('status',()=>about());
+  on('authorLink',event=>{
+    event.preventDefault();
+    return lens.source(event.currentTarget.href);
+  });
+  on('authorLink',event=>event.preventDefault(),'auxclick');
   on('hideInfo',()=>el('about').close());
   on('about',e=>{
     if(e.target!==el('about'))return;

@@ -35,7 +35,6 @@ struct Home {
     let models: URL
     private let readCatalog: URL?
     var catalog: URL { readCatalog ?? root.appendingPathComponent("Frames-1.sqlite") }
-    var collection: URL { root.appendingPathComponent("Boards.json") }
     var folders: URL { root.appendingPathComponent("Sources.json") }
     var preferences: URL { root.appendingPathComponent("Preferences.json") }
     var work: URL { root.appendingPathComponent("Transfer.noindex", isDirectory: true) }

@@ -263,7 +263,12 @@
   </form>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
-  <div class="line"><h2 id="aboutTitle" tabindex="-1" autofocus>Reelmap</h2><div class="grow"></div><button data-icon="x" id="hideInfo" class="icon" title="关闭"></button></div>
+  <div class="line">
+    <h2 id="aboutTitle" tabindex="-1" autofocus>Reelmap</h2>
+    <a id="authorLink" href="https://github.com/MistyCloud233" rel="noopener noreferrer" draggable="false" title="打开 GitHub 个人主页" aria-label="在 GitHub 上查看 @MistyCloud233">@MistyCloud233</a>
+    <div class="grow"></div>
+    <button data-icon="x" id="hideInfo" class="icon" title="关闭"></button>
+  </div>
   <div class="line statusLine"><details id="counts"><summary id="summary" title="查看索引详情"></summary></details>
     <div class="grow"></div><button id="update" class="neutral" data-icon="refresh">更新索引</button>
   </div>
@@ -285,7 +290,6 @@
     <div>查找相似画面 <kbd>R</kbd></div><div>查看已选画面 <kbd>⌘B</kbd></div>
   </div>
   </details>
-  <button id="legacy" hidden>打开之前保存的画面</button>
 </dialog>
 <div id="suggestions" role="region" aria-label="最近搜索和推荐" hidden>
   <section id="recentQueries" hidden><div class="line"><h3>最近搜索</h3><div class="grow"></div><button id="clearHistory" title="清空当前搜索模式的历史">清空</button></div><div id="historyList"></div></section>

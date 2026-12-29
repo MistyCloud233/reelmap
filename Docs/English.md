@@ -25,7 +25,7 @@ The plugin includes a quantized SigLIP 2 model and runs locally with no account 
 
 Click the search field to view recent searches and recommendations drawn from common tags, titles and sampled visual features. History is scoped to the current library. Remove one entry with its close button or clear the current mode with **清空**. The circled question mark in the bottom left opens index details and keyboard shortcuts. The preview menu offers **复制路径** for the original path and **复制文件** for the original file. Drag the separator above the metadata pane to resize it.
 
-The plugin reads the current library on disk, skips deleted items and protected folders, and caches embeddings and thumbnails locally. Close Reelmap before removing its cache under `~/Library/Caches/Reelmap/SigLIP2-224-v1` or `%LOCALAPPDATA%\Reelmap\SigLIP2-224-v1`. This resets visual indexing. Library data remains in Eagle. Opening a design history citation launches an external browser. Check exported images and credits before sharing them.
+The plugin reads the current library on disk, skips deleted items and protected folders, and caches embeddings and thumbnails locally. Close Reelmap before removing its cache under `~/Library/Caches/Reelmap/SigLIP2-224-v1` or `%LOCALAPPDATA%\Reelmap\SigLIP2-224-v1`. This resets visual indexing. Library data remains in Eagle. Clicking a design history citation or the author’s name in Help opens the reference or [GitHub profile](https://github.com/MistyCloud233) in your browser. Check exported images and credits before sharing them.
 
 [Report a problem](https://github.com/MistyCloud233/reelmap/issues) with your OS, Eagle build, plugin version, file format and steps to reproduce. Please omit private files, links and paths.
 

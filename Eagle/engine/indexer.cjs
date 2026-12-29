@@ -52,7 +52,7 @@ class Indexer {
   status(){
     const originals=this.catalog?.items||[];
     const frames=this.items.reduce((n,m)=>n+m.frames.length,0);
-    return {portable:true,native:false,legacy:false,originals:originals.length,
+    return {portable:true,native:false,originals:originals.length,
       videos:originals.filter(m=>m.video).length,stills:originals.filter(m=>m.kind==='still').length,
       documents:originals.filter(m=>m.kind==='pdf').length,pages:this.items.filter(m=>m.page&&!m.unpaged).length,
       frames:this.items.reduce((n,m)=>n+(m.video?m.frames.length:0),0),indexed:frames,

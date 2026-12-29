@@ -106,7 +106,7 @@ extension ContactSheet {
 }
 
 enum Exporter {
-    static func writeBoard(_ board:Board, library:FilmLibrary, parent:URL, progress:@escaping(Int)->Void = {_ in}) async throws -> URL {
+    static func writeBoard(_ board:ExportBatch, library:FilmLibrary, parent:URL, progress:@escaping(Int)->Void = {_ in}) async throws -> URL {
         guard !board.items.isEmpty else { throw ProgramError("请先选择画面") }
         let fm = FileManager.default
         let parent = parent.standardizedFileURL.resolvingSymlinksInPath()

@@ -220,10 +220,6 @@
   },'submit');
   window.picks={
     bind(api){watch=api;},get ratings(){return ratings;},get notes(){return notes;},readMeta,loaded,clear,paint,gesture,add,
-    restore(items){
-      for(const item of items)if(!entries.some(v=>id(v)===id(item)))insert(item,true);
-      paint();
-    },
     reset(){entries=[];anchor=-1;for(const m of [ratings,notes])for(const k of Object.keys(m))delete m[k];clear();paint();},
     get count(){return entries.length;},anchor(i){anchor=i;},
     results:()=>({items:entries.map(i=>({...i})),total:entries.length,version:'local'})

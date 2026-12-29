@@ -81,6 +81,9 @@
 #applyFilters {height:32px;padding:0 16px}
 #about {width:min(382px,88vw);padding:16px 20px}
 #about h2 {font-size:16px;font-weight:640;letter-spacing:-.25px}
+#authorLink {font-size:12px;font-weight:500;color:var(--muted);line-height:26px;padding:0 3px;border-radius:4px;text-decoration:none}
+#authorLink:hover,#authorLink:focus-visible {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#authorLink:focus-visible {outline:1px solid currentColor;outline-offset:1px}
 #about .statusLine {margin-top:12px}
 #about summary {cursor:pointer;display:flex;align-items:center;gap:8px;line-height:26px;font-size:13px}
 #about summary::-webkit-details-marker {display:none}
@@ -100,8 +103,6 @@
 #shortcuts {margin-top:12px;padding-top:9px;border-top:1px solid var(--line);color:var(--muted)}
 #shortcuts .keys {margin:10px 0 5px;gap:7px 20px}
 #shortcuts summary:hover,#counts summary:hover {color:var(--primary)}
-#legacy {font-size:12px;font-weight:490;color:var(--muted);padding:0 0 0 18px;height:25px;text-align:left}
-#legacy:hover {background:none;color:var(--primary)}
 #metaDivider {display:flex;flex:none;height:11px;cursor:row-resize;align-items:center;justify-content:center;touch-action:none}
 #metaDivider:has(+ #metadata[hidden]) {display:none}
 #metaDivider::before {content:"";height:3px;width:36px;background:var(--pressed);border-radius:3px}

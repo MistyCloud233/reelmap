@@ -131,7 +131,6 @@ actor Lens {
     var thumbnails:Cache?
     var reference:Reference?
     var engine:SearchEngine
-    var hasArchive=false
     var syncing:Task<Void,Never>?
     init(_ location:Home,trial:Bool) {
         self.home = location
@@ -153,7 +152,7 @@ actor Lens {
         let l = library
         let failures = sourceProblems.prefix(120).map {["title":$0.title,"reason":$0.reason]}
         return [
-            "native":true,"legacy":hasArchive,"originals":l.originals, "videos":l.videos, "stills":l.stills, "pages":l.pages,
+            "native":true,"originals":l.originals, "videos":l.videos, "stills":l.stills, "pages":l.pages,
             "documents":l.documents, "frames":l.frames-l.stills-l.pages,
             "duration":l.duration, "waiting":pending,
             "issues":failures,"unread":sourceProblems.count,"busy":syncing != nil
@@ -195,24 +194,13 @@ actor Lens {
         }
         reference = nil
         await engine.reset()
-        hasArchive = !archived().isEmpty
         var out = status()
         out["started"] = Date().timeIntervalSince(started)
         return out
     }
-    private func archived() -> [Info] {
-        guard let book=try? BoardBook.load(home) else {return []}
-        return book.boards.flatMap(\.items).compactMap { entry in
-            guard let hit=library.hit(entry.point),hit.media.available() else {return nil}
-            var item=tile(hit)
-            item["note"]=entry.note
-            if let moments=entry.moments {item["moments"]=moments}
-            return item
-        }
-    }
     private func refresh() throws -> Info {
         guard !trial,let path = allowedRoot, syncing == nil else {return status()}
-        let lease = try LocalAccess(home,.catalog)
+        let lease = try LocalAccess(home)
         let home = home
         syncing = Task.detached(priority:.utility) { [weak self] in
             defer {withExtendedLifetime(lease){}}
@@ -418,7 +406,7 @@ actor Lens {
 
     private func batch(_ request:Envelope) async throws -> Info {
         guard let selections=request.chosen,!selections.isEmpty else {throw ProgramError("请先选择画面")}
-        var batch=Board(title:"Reelmap")
+        var batch=ExportBatch(title:"Reelmap")
         for chosen in selections {
             let info=Envelope(seq:0,op:"item",key:chosen.key,stamp:chosen.stamp,time:chosen.time,end:chosen.end,sample:chosen.moments)
             let header=try resolve(info), point=position(info,header)
@@ -449,7 +437,6 @@ actor Lens {
         switch req.op {
         case "state":return status()
         case "facets":return facets()
-        case "archive":return ["items":archived()]
         case "topics":
             let probes=Array((req.topics ?? []).prefix(8)).map{String($0.prefix(56))}
             return try await engine.probe(probes,library:library)

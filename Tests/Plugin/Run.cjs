@@ -28,7 +28,7 @@ let page,browser,worker,lastSelected,pinned=false,copiedFile,copied,errors=[],tr
 const hooks={},callbacks={};
 const bridge=fs.readFileSync(path.join(plugin,'bridge.js'),'utf8');
 const meta=new Map();
-const lastWrites=[];
+const lastWrites=[],openedLinks=[];
 function mockItem(id){
   if(!meta.has(id))meta.set(id,{star:0,comments:[],tags:['<img>'],annotation:'SDK 备注 <script>',importedAt:Date.now()});
   const raw=meta.get(id);
@@ -43,7 +43,7 @@ const host={
     get:async args=>{assert.deepEqual(Array.from(args.folders),['demo']);return fixtureID?[{id:fixtureID}]:[];}
   },
   dialog:{async showOpenDialog(){return {canceled:false,filePaths:[scratch]};}},
-  shell:{openExternal:url=>{assert.ok(url.startsWith('https://'));}},
+  shell:{openExternal:url=>{assert.ok(url.startsWith('https://'));openedLinks.push(url);}},
   folder:{getSelected:async()=>[{id:'demo',name:'示例'}]},
   window:{isAlwaysOnTop:async()=>pinned,setAlwaysOnTop:async value=>{pinned=value;}},
   clipboard:{writeText:async text=>{copied=text;},copyFiles:async items=>{copiedFile=items[0];}}
@@ -272,6 +272,11 @@ async function run() {
   await shot('advanced-small');await press('#cancelFilter');
   await press('#status');await shot('about');
   check(await page.evaluate(()=>!shortcuts.open&&numbers.hidden&&about.clientHeight<285),'compact index summary');
+  check(await page.evaluate(()=>!document.getElementById("legacy") && !window.picks.restore),'no archive control or restore action');
+  const opened=openedLinks.length;
+  await page.locator('#authorLink').focus();await page.keyboard.press('Enter');
+  await wait(120);
+  check(openedLinks.length===opened+1&&openedLinks.at(-1)==='https://github.com/MistyCloud233'&&await page.locator('#about').isVisible(),'profile link via keyboard leaves help open');
   await press('#summary');await press('#shortcuts summary');await shot('expanded');
   check(await page.evaluate(()=>!numbers.hidden&&shortcuts.open),'statistics and keys on demand');
   await press('#hideInfo');

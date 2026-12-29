@@ -56,9 +56,6 @@ struct Point: Hashable, Codable {
         self.time = item.limit(time)
         self.until = until.map(item.limit).flatMap { $0 > item.limit(time)+0.001 ? $0 : nil }
     }
-    func corresponds(_ other:Point) -> Bool {
-        assetID == other.assetID && stamp == other.stamp && abs(time-other.time) < 0.01 && abs((until ?? -1)-(other.until ?? -1)) < 0.01
-    }
     var label: String {
         if let until { return time.clock() + "–" + until.clock() }
         return time.clock()

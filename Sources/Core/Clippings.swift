@@ -3,15 +3,14 @@ import CoreGraphics
 import AVFoundation
 import Accelerate
 
-struct Clipping: Codable, Hashable, Identifiable {
-    var id = UUID()
+struct Clipping {
     let point: Point
     let title: String
     let author: String
     let source: String
     let video: Bool
-    var note: String = ""
-    var moments: [Double]?
+    let note: String
+    let moments: [Double]?
     init(media:Media, point:Point, note:String = "", moments:[Double]? = nil) {
         self.point = point
         title = media.title
@@ -46,59 +45,9 @@ struct Clipping: Codable, Hashable, Identifiable {
     }
 }
 
-struct Board: Codable, Hashable, Identifiable {
-    var id = UUID()
-    var title: String
+struct ExportBatch {
+    let title: String
     var items = [Clipping]()
-
-    mutating func add(_ value:Clipping) {
-        if let i = items.firstIndex(where: { $0.point.corresponds(value.point) }) {
-            if let times = value.moments { items[i].moments = times }
-            if !value.note.isEmpty { items[i].note = value.note }
-        } else { items.append(value) }
-    }
-    var markdown: String {
-        "# " + title + "\n\n" + items.map(\.attribution).joined(separator:"\n\n") + "\n"
-    }
-}
-
-struct BoardBook: Codable, Hashable {
-    var version = 1
-    var boards: [Board]
-    var current: UUID
-    init(_ board:Board = Board(title:"已选画面")) {
-        boards = [board]
-        current = board.id
-    }
-    var index: Int { boards.firstIndex { $0.id == current } ?? 0 }
-    var active: Board {
-        get { boards[index] }
-        set { boards[index] = newValue }
-    }
-    func verify() throws {
-        guard version == 1, !boards.isEmpty, boards.contains(where: {$0.id == current}),
-              Set(boards.map(\.id)).count == boards.count,
-              boards.allSatisfy({ !$0.title.trimmed.isEmpty && Set($0.items.map(\.id)).count == $0.items.count }) else {
-            throw ProgramError("无法读取以前保存的画面，原文件已保留")
-        }
-    }
-    static func load(_ home:Home) throws -> BoardBook {
-        if !FileManager.default.fileExists(atPath:home.collection.path) { return BoardBook() }
-        let book = try JSONDecoder().decode(BoardBook.self,from:Data(contentsOf:home.collection))
-        try book.verify()
-        return book
-    }
-    func save(_ home:Home) throws {
-        try verify()
-        if FileManager.default.fileExists(atPath:home.collection.path) {
-            let old = try Data(contentsOf:home.collection)
-            let previous = try JSONDecoder().decode(BoardBook.self,from:old)
-            try previous.verify()
-            if self == previous { return }
-            try old.write(to:home.root.appendingPathComponent("Boards.previous.json"),options:.atomic)
-        }
-        try home.save(self,at:home.collection)
-    }
 }
 
 enum Division: String, Codable, CaseIterable {
@@ -221,7 +170,7 @@ enum SheetSource {
         }
         return ContactSheet(title:media.title,author:media.author,period:start.clock(2)+" — "+end.clock(2),cells:cells,mixed:false)
     }
-    static func board(_ board: Board, library:FilmLibrary) async throws -> ContactSheet {
+    static func board(_ board: ExportBatch, library:FilmLibrary) async throws -> ContactSheet {
         guard !board.items.isEmpty else { throw ProgramError("请先选择画面") }
         guard board.items.count <= 48 else { throw ProgramError("一张总览图最多容纳 48 项。导出文件夹可以保留全部素材。") }
         var cells = [SheetCell]()
