@@ -1,0 +1,23 @@
+{
+  "id": "ca570aa1-0360-4f68-8b95-2ded7c30e694",
+  "version": "1.1.1",
+  "platform": "all",
+  "arch": "all",
+  "name": "Reelmap",
+  "logo": "/logo.png",
+  "keywords": ["镜头", "设计史", "搜图", "分镜", "视频搜索", "Visual search", "Storyboard"],
+  "devTools": false,
+  "main": {
+    "url": "index.html",
+    "width": 1250,
+    "height": 786,
+    "minWidth": 888,
+    "minHeight": 604,
+    "resizable": true,
+    "frame": true,
+    "backgroundColor": "#19191a",
+    "multiple": false,
+    "runAfterInstall": false,
+    "childWindow": false
+  }
+}

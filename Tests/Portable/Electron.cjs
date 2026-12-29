@@ -1,0 +1,166 @@
+'use strict';
+// Run the *unpacked distributable* with the Electron version used by Eagle.
+const {app,BrowserWindow,session}=require('electron');
+const path=require('node:path');
+const fs=require('node:fs');
+const os=require('node:os');
+const assert=require('node:assert/strict');
+const {create}=require('./fixtures.cjs');
+const pkg=process.env.REELMAP_UNPACKED;
+const base=process.env.REELMAP_REPORT;
+if(!path.isAbsolute(pkg)||!path.isAbsolute(base)||!base.endsWith('.noindex'))throw new Error('Set REELMAP_UNPACKED and REELMAP_REPORT');
+fs.mkdirSync(base,{recursive:true});
+const dir=fs.mkdtempSync(path.join(base,'run-'));
+fs.mkdirSync(path.join(dir,'exports'));
+fs.mkdirSync(path.join(dir,'profile'));
+app.setPath('userData',path.join(dir,'profile'));
+app.dock?.hide();
+app.on('window-all-closed',()=>{});
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('force-device-scale-factor','1');
+const wait=ms=>new Promise(done=>setTimeout(done,ms));
+let w,root;
+const evaluate=js=>w.webContents.executeJavaScript(js,true);
+const truth=async(js,label)=>{
+  assert.ok(await evaluate(js),label);console.log('PASS',label);
+};
+const until=async(js,label,ms=30000)=>{
+  const end=Date.now()+ms;
+  while(Date.now()<end){
+    if(await evaluate('!!('+js+')'))return;
+    await wait(100);
+  }
+  throw new Error('Timeout '+label+' '+JSON.stringify(await evaluate('[introText.textContent,toast.textContent,empty.textContent,summary.textContent,issues.textContent,indexPrompt.textContent,dbState.textContent]')));
+};
+const shot=async(name)=>{
+  await wait(320);
+  const img=await w.webContents.capturePage();
+  fs.writeFileSync(path.join(base,name+'.png'),img.toPNG());
+};
+async function run(){
+  const requests=[],errors=[];
+  session.defaultSession.webRequest.onBeforeRequest((details,done)=>{
+    if(/^https?:|^wss?:/.test(details.url))requests.push(details.url);
+    done({cancel:/^https?:|^wss?:/.test(details.url)});
+  });
+  const page=new BrowserWindow({width:640,height:840,show:false,webPreferences:{backgroundThrottling:false}});
+  const paper='<!doctype html><meta charset=utf-8><style>@page{size:600px 820px;margin:0}body{margin:0;font:700 80px Arial}section{box-sizing:border-box;width:600px;height:820px;padding:50px;break-after:page}b{color:#29734a}</style><section>Exhibition<br>Notes<p><b>01</b></p></section><section><b>Library</b><p>02</p></section>';
+  await page.loadURL('data:text/html,'+encodeURIComponent(paper));
+  root=await create(page,dir);
+  console.log('Created isolated fixtures');
+  w=new BrowserWindow({width:1250,height:786,useContentSize:true,frame:false,show:false,
+    webPreferences:{contextIsolation:false,nodeIntegration:true,backgroundThrottling:false,preload:path.resolve(__dirname,'mock.cjs'),
+      additionalArguments:['--sandbox-data='+dir]}});
+  w.webContents.on('console-message',(_e,l,t,n,url)=>{
+    if(l>=2)console.log('Renderer',l,t.slice(0,310),n,url.slice(-48));
+    if(l===3)errors.push(t.slice(0,230));
+  });
+  w.webContents.on('render-process-gone',(_e,info)=>{console.error(info);app.exit(2);});
+  await w.loadFile(path.join(pkg,'index.html'));page.destroy();
+  await evaluate('window.errs=[];window.addEventListener("unhandledrejection",e=>errs.push(String(e.reason)));window.addEventListener("error",e=>errs.push(e.message));window.field=(str,id="query")=>{const input=document.getElementById(id);input.value=str;input.dispatchEvent(new Event("input",{bubbles:true}));};window.startTest=()=>qa.hooks.PluginCreate({path:'+JSON.stringify(pkg)+'});startTest()');
+  await until('intro.hidden && !!playerDesk.item','portable startup');
+  await truth('!indexNow.hidden && !indexPrompt.hidden && !document.getElementById("launchStudio")','built-in mode selected');
+  await truth('jj.gallery.length===17 && !qa.record.writes','locked and deleted originals excluded');
+  await evaluate('document.querySelector("[data-mode=words]").click();field("Offset")');
+  await until('playerDesk.item?.id==="PRINT1"','literal search');
+  await truth('jj.gallery.length===1','metadata search before indexing');
+  await evaluate('field("蓝色画面切入")');
+  await until('playerDesk.item?.id==="FILM"&&Math.abs(playerDesk.time-1.6)<.01','locate annotation');
+  await truth('jj.gallery.length===1&&qa.record.writes===0','timed comment search before indexing');
+  await evaluate('field("");document.querySelector("[data-mode=scene]").click();indexNow.click()');
+  await until('indexPrompt.textContent.includes("识别素材")','start indexing');
+  await until('parseInt(indexedCount.textContent)>0 || toast.textContent.includes("不可用")','first visual features');
+  await truth('!toast.textContent.includes("不可用")','bundled vision encoder');
+  await evaluate('indexNow.click()');
+  await until('indexNow.textContent==="建立索引" && !refresh.classList.contains("working")','pause');
+  const checkpoint=await evaluate('indexedCount.textContent');
+  console.log('Paused',checkpoint);
+  await evaluate('qa.hooks.PluginHide();qa.hooks.PluginShow()');
+  await until('intro.hidden && !!playerDesk.item','resume');
+  assert.equal(await evaluate('indexedCount.textContent'),checkpoint);console.log('PASS indexing survives close');
+  await evaluate('indexNow.click()');
+  await until('indexPrompt.hidden&&!refresh.classList.contains("working")','complete index',100000);
+  console.log('Indexed',await evaluate('[summary.textContent,issues.textContent]'));
+  await truth('!issues.textContent.length','no unreadable test assets');
+  await until('jj.gallery.length===18','two PDF pages indexed');
+  await evaluate('document.querySelector("[data-kind=pdf]").click()');
+  await until('playerDesk.item?.pageCount===2','PDF opening');
+  await evaluate('page.value="2";page.dispatchEvent(new Event("change"))');
+  await until('playerDesk.item?.page===2','navigate PDF');
+  await truth('image.src.startsWith("data:image/")','offline PDF render');
+  await evaluate('document.querySelector("[data-kind=all]").click();field("瑞士风格海报")');
+  await until('!viewer.hidden && !interpretation.hidden && document.querySelector("#scroll").getAttribute("aria-busy")==="false" && jj.gallery.length===18','semantic query');
+  await wait(500);
+  await truth('playerDesk.item && !playerDesk.item.video && qa.record.writes===0','semantic retrieval');
+  await shot('Design');
+  await until('reelmapSuggestions.evidence>0','visual topic inference',60000);
+  await truth('reelmapSuggestions.evidence<=17','each source votes at most once');
+  await evaluate('query.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));query.focus();query.click()');
+  await until('!suggestions.hidden && !recentQueries.hidden && !recommendations.hidden','suggestions');
+  await truth('historyList.textContent.includes("瑞士风格") && examplesList.textContent.length>0','query history and content-based suggestions');
+  await shot('Suggestions');
+  await evaluate('historyList.querySelector(".deleteQuery").click()');
+  await truth('!historyList.textContent.includes("瑞士风格")','deleting a recent search');
+  await evaluate('query.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));query.blur()');
+  await truth('suggestions.hidden && query.value==="瑞士风格海报"','dismiss suggestions');
+  await evaluate('document.getElementById("status").click()');await shot('Help');await evaluate('hideInfo.click()');
+  await evaluate('explain.click()');await shot('Terms');await evaluate('closeConcept.click();filter.click()');
+  await until('advanced.open','advanced search');await shot('Filters');await evaluate('cancelFilter.click()');
+  await evaluate('field("");document.querySelector("[data-kind=still]").click()');
+  await until('jj.gallery.length===15&&playerDesk.item?.id==="PRINT0"','still filter');
+  await shot('Search');
+  await evaluate('commands.click();sourceFields.click()');
+  await until('!metadata.hidden&&metadata.textContent.includes("海报")','metadata');
+  await shot('Details');
+  await evaluate('commands.click();copyPath.click()');
+  await until('qa.record.text.endsWith("Form in Motion.png")','copy original file path');
+  await evaluate('commands.click();copyFile.click()');
+  await until('qa.record.files?.[0]===qa.record.text','copy original file');
+  await truth('qa.record.writes===0','copy operations are read only');
+  await evaluate('commands.click();sourceFields.click();similar.click()');
+  await until('!ref.hidden && jj.gallery.length===17','reference');
+  await truth('playerDesk.item?.id!=="PRINT0"','reference excludes source');
+  await evaluate('document.querySelector("[data-style=color]").click()');
+  await wait(550);await shot('Color');
+  await evaluate('removeRef.click();document.querySelector("[data-kind=video]").click()');
+  await until('playerDesk.item?.video && !movie.hidden','movie');
+  await truth('Math.abs(playerDesk.item.step-.04)<.0001&&!playerDesk.item.estimatedFPS','real MP4 sample times');
+  await evaluate('document.querySelector(".by").click()');
+  await until('!!document.querySelector(".timeNote")','time note');
+  await evaluate('document.querySelector(".timeNote").click()');
+  await until('Math.abs(playerDesk.time-1.6)<.01','seek comment');
+  await evaluate('document.querySelector(".by").click();forward.click()');
+  await until('Math.abs(playerDesk.time-1.64)<.01','frame stepping');
+  await evaluate('cut.click();split.click()');
+  await until('document.querySelectorAll(".slice").length===4','strip');
+  await shot('Video');
+  await evaluate('saveStrip.click();copyStrip.click()');
+  await until('qa.record.image>0 && picks.count===1','copy strip');
+  await evaluate('leaveStrip.click();document.querySelector("[data-kind=still]").click()');
+  await until('playerDesk.item?.id==="PRINT0"','still return');
+  await evaluate('save.click();book.click()');
+  await until('jj.gallery.length===2 && !bookbar.hidden','temporary picks');
+  await evaluate('manage.click()');
+  await until('toast.textContent.includes("已导出")','export');
+  const out=path.join(dir,'exports',fs.readdirSync(path.join(dir,'exports'))[0]);
+  const text=fs.readFileSync(path.join(out,'出处.md'),'utf8');
+  assert.ok(text.includes('eagle://item/FILM')&&text.includes('PRINT0')&&!text.includes('tracking=')&&fs.readdirSync(path.join(out,'001')).length===4);
+  console.log('PASS original frames and sanitized credits');
+  await evaluate('leaveBook.click();document.querySelector("[data-mode=sequence]").click();field("纯红色");field("纯蓝色","after");');
+  await until('playerDesk.item?.video && playerDesk.item.end>playerDesk.item.time','sequence');
+  console.log('Matched times',await evaluate('[playerDesk.item.time,playerDesk.item.end]'));
+  await truth('playerDesk.item.time<1.12&&playerDesk.item.end>=1.12&&playerDesk.item.end<2.24','red then blue segment');
+  await truth('qa.record.writes===0 && !errs.length','no unexpected writes and errors');
+  await evaluate('qa.hooks.PluginBeforeExit()');
+  assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+  console.log('PASS fully offline');
+}
+app.whenReady().then(run).then(()=>{console.log('PASSED');app.exit(0);}).catch(async e=>{
+  console.error(e.stack||e);
+  if(w&&!w.isDestroyed()){
+    console.log(await evaluate('[window.errs,document.querySelector("#toast")?.textContent,document.querySelector("#issues")?.textContent]').catch(()=>null));
+    await shot('Problem').catch(()=>{});
+  }
+  app.exit(1);
+});
+setTimeout(()=>app.exit(3),210000);

@@ -1,0 +1,9 @@
+torch==2.8.0
+transformers==4.56.2
+coremltools==9.0
+numpy==1.26.4
+Pillow==13.0.0
+sentencepiece==0.2.3
+protobuf==7.37.1
+ninja==1.13.2
+cmake==3.31.6

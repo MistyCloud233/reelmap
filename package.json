@@ -1,0 +1,18 @@
+{
+  "name": "reelmap",
+  "private": true,
+  "version": "1.1.1",
+  "license": "MIT",
+  "description": "Local visual search for images and video inside Eagle",
+  "scripts": {
+    "test": "node --test Tests/Portable/*.test.cjs",
+    "models": "python3 Tools/portable_assets.py",
+    "package": "python3 Tools/package-plugin.py"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.3.0",
+    "mp4box": "2.6.0",
+    "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}
